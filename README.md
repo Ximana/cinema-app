@@ -34,11 +34,8 @@ O sistema suporta três tipos diferentes de assentos:
 
 - **React Native** - Framework para desenvolvimento mobile
 - **React Navigation** - Navegação entre telas
-- **Axios** - Cliente HTTP para comunicação com backend
 - **AsyncStorage** - Armazenamento local de dados
 - **React Native Paper** / **NativeBase** - Componentes UI
-- **Formik** - Gerenciamento de formulários
-- **Yup** - Validação de schemas
 
 ## Pré-requisitos
 
@@ -69,21 +66,21 @@ npm install
 yarn install
 ```
 
+### 3. Inicie o Metro Bundler
+Em um terminal rode
+
+```bash
+npx react-native start
 ```
 
 ### 3. Inicie o projeto
+Noutro terminal rode
 
 ```bash
-npx expo start
-# ou
-yarn expo start
+npx react-native run-android
+Ou
+npx react-native run-iso
 ```
-
-### 4. Execute no dispositivo ou emulador
-
-- **Android**: Pressione `a` no terminal ou escaneie o QR code com o app Expo Go
-- **iOS**: Pressione `i` no terminal ou escaneie o QR code com a câmera do iPhone
-- **Web**: Pressione `w` no terminal
 
 ## Licença
 
