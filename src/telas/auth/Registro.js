@@ -1,5 +1,5 @@
 // src/telas/auth/Registro.js
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,9 +11,14 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 // Context
 import { AuthContext } from '../../contexto/AuthContext';
@@ -26,40 +31,117 @@ import { styles } from './stylesRegistro';
 
 const Registro = () => {
   const navigation = useNavigation();
-  const { register } = useContext(AuthContext);
+  const { register, erro, setErro } = useContext(AuthContext);
   
-  const [nome, setNome] = useState('');
+  // Estados para os dados do formulário
+  const [first_name, setFirstName] = useState('');
+  const [last_name, setLastName] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [telefone, setTelefone] = useState('');
-  const [senha, setSenha] = useState('');
-  const [confirmarSenha, setConfirmarSenha] = useState('');
+  const [numeroBI, setNumeroBI] = useState('');
+  const [password, setPassword] = useState('');
+  const [password_confirm, setPasswordConfirm] = useState('');
+  const [dataNascimento, setDataNascimento] = useState(new Date());
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [mostrarConfirmarSenha, setMostrarConfirmarSenha] = useState(false);
   const [aceitouTermos, setAceitouTermos] = useState(false);
-  const [erro, setErro] = useState('');
+  const [carregando, setCarregando] = useState(false);
+  
+  // Estado para o seletor de data
+  const [showDatePicker, setShowDatePicker] = useState(false);
 
-  const handleRegistro = () => {
+  // Limpar erros ao montar o componente
+  useEffect(() => {
+    setErro(null);
+  }, []);
+
+  // Função para formatar a data no formato aceito pela API (YYYY-MM-DD)
+  const formatarDataParaAPI = (date) => {
+    return format(date, 'yyyy-MM-dd');
+  };
+
+  // Função para formatar a data para exibição ao usuário (DD/MM/YYYY)
+  const formatarDataParaExibicao = (date) => {
+    return format(date, 'dd/MM/yyyy', { locale: ptBR });
+  };
+
+  // Função para lidar com a mudança de data
+  const onChangeDatePicker = (event, selectedDate) => {
+    const currentDate = selectedDate || dataNascimento;
+    setShowDatePicker(Platform.OS === 'ios');
+    setDataNascimento(currentDate);
+  };
+
+  // Função para abrir o seletor de data
+  const showDatepicker = () => {
+    setShowDatePicker(true);
+  };
+
+  const validarFormulario = () => {
     // Validações
-    if (!nome || !email || !telefone || !senha || !confirmarSenha) {
-      setErro('Por favor, preencha todos os campos');
-      return;
+    if (!first_name || !last_name || !username || !email || !telefone || !password || !password_confirm) {
+      setErro('Por favor, preencha todos os campos obrigatórios');
+      return false;
     }
 
-    if (senha !== confirmarSenha) {
+    if (password !== password_confirm) {
       setErro('As senhas não coincidem');
-      return;
+      return false;
+    }
+
+    if (password.length < 6) {
+      setErro('A senha deve ter pelo menos 6 caracteres');
+      return false;
+    }
+
+    // Validação simples de email
+    const emailRegex = /\S+@\S+\.\S+/;
+    if (!emailRegex.test(email)) {
+      setErro('Por favor, insira um email válido');
+      return false;
     }
 
     if (!aceitouTermos) {
       setErro('Você precisa aceitar os termos e condições');
-      return;
+      return false;
     }
 
-    // Resetar erros
-    setErro('');
+    // Resetar erros se todas as validações passarem
+    setErro(null);
+    return true;
+  };
+
+  const handleRegistro = async () => {
+    if (!validarFormulario()) return;
     
-    // Simulação de registro para desenvolvimento
-    register(nome, email, telefone, senha);
+    setCarregando(true);
+    
+    try {
+      const userData = {
+        username,
+        email,
+        password,
+        password_confirm,
+        first_name,
+        last_name,
+        telefone,
+        numero_bi: numeroBI,
+        data_nascimento: formatarDataParaAPI(dataNascimento),
+        tipo: 'cliente'
+      };
+
+      const success = await register(userData);
+      
+      if (success) {
+        // Navegação será automática se o login após o registro for bem-sucedido
+        Alert.alert('Sucesso', 'Cadastro realizado com sucesso!');
+      }
+    } catch (error) {
+      console.error('Erro ao registrar:', error);
+    } finally {
+      setCarregando(false);
+    }
   };
 
   return (
@@ -92,17 +174,43 @@ const Registro = () => {
                 </View>
               ) : null}
 
+              {/* Nome e Sobrenome */}
+              <View style={styles.rowContainer}>
+                <View style={[styles.inputContainer, { flex: 1, marginRight: 8 }]}>
+                  <Icon name="account" size={20} color={colors.gray} style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Nome"
+                    placeholderTextColor={colors.gray}
+                    value={first_name}
+                    onChangeText={setFirstName}
+                  />
+                </View>
+                <View style={[styles.inputContainer, { flex: 1, marginLeft: 8 }]}>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Sobrenome"
+                    placeholderTextColor={colors.gray}
+                    value={last_name}
+                    onChangeText={setLastName}
+                  />
+                </View>
+              </View>
+
+              {/* Username */}
               <View style={styles.inputContainer}>
-                <Icon name="account" size={20} color={colors.gray} style={styles.inputIcon} />
+                <Icon name="account-circle" size={20} color={colors.gray} style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
-                  placeholder="Nome completo"
+                  placeholder="Nome de usuário"
                   placeholderTextColor={colors.gray}
-                  value={nome}
-                  onChangeText={setNome}
+                  autoCapitalize="none"
+                  value={username}
+                  onChangeText={setUsername}
                 />
               </View>
 
+              {/* Email */}
               <View style={styles.inputContainer}>
                 <Icon name="email" size={20} color={colors.gray} style={styles.inputIcon} />
                 <TextInput
@@ -116,6 +224,7 @@ const Registro = () => {
                 />
               </View>
 
+              {/* Telefone */}
               <View style={styles.inputContainer}>
                 <Icon name="phone" size={20} color={colors.gray} style={styles.inputIcon} />
                 <TextInput
@@ -128,6 +237,41 @@ const Registro = () => {
                 />
               </View>
 
+              {/* Número de BI */}
+              <View style={styles.inputContainer}>
+                <Icon name="card-account-details" size={20} color={colors.gray} style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Número de BI (opcional)"
+                  placeholderTextColor={colors.gray}
+                  value={numeroBI}
+                  onChangeText={setNumeroBI}
+                />
+              </View>
+
+              {/* Data de Nascimento */}
+              <TouchableOpacity 
+                style={styles.inputContainer}
+                onPress={showDatepicker}
+              >
+                <Icon name="calendar" size={20} color={colors.gray} style={styles.inputIcon} />
+                <Text style={[styles.input, { paddingTop: 15 }]}>
+                  {formatarDataParaExibicao(dataNascimento)}
+                </Text>
+              </TouchableOpacity>
+
+              {showDatePicker && (
+                <DateTimePicker
+                  testID="dateTimePicker"
+                  value={dataNascimento}
+                  mode="date"
+                  display="default"
+                  onChange={onChangeDatePicker}
+                  maximumDate={new Date()}
+                />
+              )}
+
+              {/* Senha */}
               <View style={styles.inputContainer}>
                 <Icon name="lock" size={20} color={colors.gray} style={styles.inputIcon} />
                 <TextInput
@@ -135,8 +279,8 @@ const Registro = () => {
                   placeholder="Senha"
                   placeholderTextColor={colors.gray}
                   secureTextEntry={!mostrarSenha}
-                  value={senha}
-                  onChangeText={setSenha}
+                  value={password}
+                  onChangeText={setPassword}
                 />
                 <TouchableOpacity
                   style={styles.eyeIcon}
@@ -150,6 +294,7 @@ const Registro = () => {
                 </TouchableOpacity>
               </View>
 
+              {/* Confirmar Senha */}
               <View style={styles.inputContainer}>
                 <Icon name="lock-check" size={20} color={colors.gray} style={styles.inputIcon} />
                 <TextInput
@@ -157,8 +302,8 @@ const Registro = () => {
                   placeholder="Confirmar senha"
                   placeholderTextColor={colors.gray}
                   secureTextEntry={!mostrarConfirmarSenha}
-                  value={confirmarSenha}
-                  onChangeText={setConfirmarSenha}
+                  value={password_confirm}
+                  onChangeText={setPasswordConfirm}
                 />
                 <TouchableOpacity
                   style={styles.eyeIcon}
@@ -191,11 +336,20 @@ const Registro = () => {
                 </Text>
               </TouchableOpacity>
 
+              {/* Botão de Registro */}
               <TouchableOpacity
-                style={styles.registerButton}
+                style={[
+                  styles.registerButton,
+                  carregando ? styles.registerButtonDisabled : null
+                ]}
                 onPress={handleRegistro}
+                disabled={carregando}
               >
-                <Text style={styles.registerButtonText}>Criar Conta</Text>
+                {carregando ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <Text style={styles.registerButtonText}>Criar Conta</Text>
+                )}
               </TouchableOpacity>
 
               {/* Separador */}
